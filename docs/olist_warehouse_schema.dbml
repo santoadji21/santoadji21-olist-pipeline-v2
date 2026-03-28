@@ -1,0 +1,171 @@
+
+Project olist_data_pipeline {
+  database_type: "PostgreSQL"
+  Note: "Olist e-commerce hybrid batch + streaming warehouse"
+}
+
+Table staging.orders_stream_kafka {
+  order_id text [pk]
+  customer_id text
+  order_status text
+  order_purchase_timestamp timestamp
+  order_approved_at timestamp
+  order_delivered_carrier_date timestamp
+  order_delivered_customer_date timestamp
+  order_estimated_delivery_date timestamp
+  kafka_ingested_at timestamp
+
+  Note: "Orders streamed from Kafka via Spark Structured Streaming"
+}
+
+Table staging.order_items_stream_kafka {
+  order_id text
+  order_item_id int
+  product_id text
+  seller_id text
+  shipping_limit_date timestamp
+  price double
+  freight_value double
+  kafka_ingested_at timestamp
+
+  indexes {
+    (order_id, order_item_id) [pk]
+  }
+
+  Note: "Order items streamed from Kafka via Spark Structured Streaming"
+}
+
+Table staging.payments_stream_kafka {
+  order_id text
+  payment_sequential int
+  payment_type text
+  payment_installments int
+  payment_value double
+  kafka_ingested_at timestamp
+
+  indexes {
+    (order_id, payment_sequential) [pk]
+  }
+
+  Note: "Payments streamed from Kafka via Spark Structured Streaming"
+}
+
+Table warehouse.dim_customer {
+  customer_key int [pk]
+  customer_id text [unique]
+  customer_unique_id text
+  customer_zip_code_prefix int
+  customer_city text
+  customer_state text
+}
+
+Table warehouse.dim_product {
+  product_key int [pk]
+  product_id text [unique]
+  product_category_name_pt text
+  product_category_name text
+  product_name_length int
+  product_description_length int
+  product_photos_qty int
+  product_weight_g int
+  product_length_cm int
+  product_height_cm int
+  product_width_cm int
+}
+
+Table warehouse.dim_seller {
+  seller_key int [pk]
+  seller_id text [unique]
+  seller_zip_code_prefix int
+  seller_city text
+  seller_state text
+}
+
+Table warehouse.fact_sales {
+  fact_sales_key int [pk]
+  order_id text
+  order_item_id int
+  customer_key int
+  product_key int
+  seller_key int
+  customer_id text
+  product_id text
+  seller_id text
+  order_status text
+  order_purchase_timestamp timestamp
+  order_approved_at timestamp
+  order_delivered_carrier_date timestamp
+  order_delivered_customer_date timestamp
+  order_estimated_delivery_date timestamp
+  shipping_limit_date timestamp
+  price double
+  freight_value double
+  gross_sales_value double
+  delivery_days int
+  estimated_delivery_days int
+  is_delayed int
+
+  indexes {
+    (order_id, order_item_id) [unique]
+  }
+
+  Note: "Core fact table built from streamed orders and order items, enriched with customer/product/seller dimensions"
+}
+
+Table warehouse.fact_sales_enriched {
+  fact_sales_key int
+  order_id text
+  order_item_id int
+  customer_key int
+  product_key int
+  seller_key int
+  customer_id text
+  product_id text
+  seller_id text
+  order_status text
+  order_purchase_timestamp timestamp
+  order_approved_at timestamp
+  order_delivered_carrier_date timestamp
+  order_delivered_customer_date timestamp
+  order_estimated_delivery_date timestamp
+  shipping_limit_date timestamp
+  price double
+  freight_value double
+  gross_sales_value double
+  delivery_days int
+  estimated_delivery_days int
+  is_delayed int
+  total_payment_value double
+  payment_count bigint
+  max_installments int
+  avg_payment_value double
+
+  indexes {
+    (fact_sales_key) [pk]
+    (order_id, order_item_id) [unique]
+  }
+
+  Note: "Fact table enriched with payment aggregates"
+}
+
+Ref: staging.orders_stream_kafka.customer_id > warehouse.dim_customer.customer_id
+Ref: staging.order_items_stream_kafka.product_id > warehouse.dim_product.product_id
+Ref: staging.order_items_stream_kafka.seller_id > warehouse.dim_seller.seller_id
+Ref: staging.order_items_stream_kafka.order_id > staging.orders_stream_kafka.order_id
+Ref: staging.payments_stream_kafka.order_id > staging.orders_stream_kafka.order_id
+
+Ref: warehouse.fact_sales.customer_key > warehouse.dim_customer.customer_key
+Ref: warehouse.fact_sales.product_key > warehouse.dim_product.product_key
+Ref: warehouse.fact_sales.seller_key > warehouse.dim_seller.seller_key
+
+Ref: warehouse.fact_sales.customer_id > warehouse.dim_customer.customer_id
+Ref: warehouse.fact_sales.product_id > warehouse.dim_product.product_id
+Ref: warehouse.fact_sales.seller_id > warehouse.dim_seller.seller_id
+Ref: warehouse.fact_sales.order_id > staging.orders_stream_kafka.order_id
+
+Ref: warehouse.fact_sales_enriched.fact_sales_key > warehouse.fact_sales.fact_sales_key
+Ref: warehouse.fact_sales_enriched.customer_key > warehouse.dim_customer.customer_key
+Ref: warehouse.fact_sales_enriched.product_key > warehouse.dim_product.product_key
+Ref: warehouse.fact_sales_enriched.seller_key > warehouse.dim_seller.seller_key
+Ref: warehouse.fact_sales_enriched.order_id > staging.orders_stream_kafka.order_id
+Ref: warehouse.fact_sales_enriched.order_id > staging.payments_stream_kafka.order_id
