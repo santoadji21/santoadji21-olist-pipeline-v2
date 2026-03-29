@@ -7,6 +7,9 @@ __pycache__/
 *.pyo
 *.pyd
 
+# Zip files
+*.zip
+
 # Local environment and secrets
 .env
 .kaggle/
