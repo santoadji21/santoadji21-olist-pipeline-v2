@@ -67,6 +67,10 @@ init-airflow:
 	chmod +x $(SHELL_SCRIPTS_DIR)/init_airflow.sh
 	$(SHELL_SCRIPTS_DIR)/init_airflow.sh
 	$(COMPOSE) run --rm airflow-init
+
+zip:
+	chmod +x $(SHELL_SCRIPTS_DIR)/make_zip.sh
+	$(SHELL_SCRIPTS_DIR)/make_zip.sh
 	
 dml:
 	chmod +x $(SHELL_SCRIPTS_DIR)/init_dml_sql.sh

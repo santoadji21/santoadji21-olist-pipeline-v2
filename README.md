@@ -1,4 +1,5 @@
 # Olist Data Engineering Pipeline v2
+# https://github.com/santoadji21/santoadji21-olist-pipeline-v2
 
 An end-to-end data engineering project built on the [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The stack combines batch processing, Kafka-based streaming, a PostgreSQL warehouse, Airflow orchestration, and Metabase dashboards.
 
